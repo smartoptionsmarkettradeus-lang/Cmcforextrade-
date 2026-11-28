@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMCFOREXTRADE — Demo Trading</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#08111f;--panel:#101d30;--panel2:#14243a;--line:#24364e;--text:#eef4ff;--muted:#9eb0c8;--accent:#39d0a1;--blue:#5ca8ff;--red:#ff6b75}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07101d,#0d1a2b);color:var(--text);font:15px Arial,sans-serif}header{padding:20px 5%;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:21px;margin:0}h1 span{color:var(--accent)}main{max-width:1100px;margin:28px auto;padding:0 16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 12px 30px #0002}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}input,select,button{font:inherit;border-radius:9px;padding:12px;border:1px solid var(--line)}input,select{background:#091525;color:var(--text);width:100%;margin:6px 0 12px}button{cursor:pointer;background:var(--accent);border:0;color:#062019;font-weight:700}button.secondary{background:#213650;color:var(--text);border:1px solid var(--line)}button.danger{background:#5a2630;color:#fff}button:disabled{opacity:.5;cursor:not-allowed}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.stat{background:var(--panel2);padding:16px;border-radius:12px}.stat strong{display:block;font-size:23px;margin-top:8px}.hidden{display:none!important}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tabs button{background:#1a2c43;color:var(--text)}.tabs button.active{background:var(--accent);color:#062019}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:11px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted)}.tablewrap{overflow:auto}.positive{color:var(--accent)}.negative{color:var(--red)}.notice{padding:12px;background:#172c43;border-radius:10px;color:#c5d5e9;margin:12px 0}.error{color:#ff9299}.success{color:var(--accent)}.auth{max-width:440px;margin:40px auto}.brand{color:var(--accent);font-weight:800;letter-spacing:1px}
+</style>
+</head>
+<body>
+<header><h1><span>CMC</span>FOREXTRADE</h1><div class="row" style="flex:0 1 auto"><span id="who" class="small"></span><button id="logout" class="secondary hidden">Sign out</button></div></header>
+<main>
+<section id="auth" class="panel auth">
+<h2>Welcome</h2><p class="muted">Sign in or create your demo account.</p>
+<label>Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com">
+<label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password">
+<div class="row"><button id="signin">Sign in</button><button id="signup" class="secondary">Create account</button></div>
+<p id="authmsg" class="small"></p>
+</section>
+<section id="app" class="hidden">
+<div class="notice"><strong>DEMO ENVIRONMENT:</strong> All trades and balances shown in the trading panel are simulated. No real-money deposits, withdrawals, or broker execution are connected.</div>
+<div class="tabs"><button class="active" data-tab="trading">Trading</button><button data-tab="funds">Demo Funds</button><button data-tab="markets">Markets</button><button data-tab="admin" id="adminTab" class="hidden">Admin</button></div>
+<section id="trading" class="tabview">
+<div class="grid">
+<div class="stat"><span class="muted">Demo cash balance</span><strong id="cash">$10,000.00</strong></div>
+<div class="stat"><span class="muted">Open positions</span><strong id="positionCount">0</strong></div>
+<div class="stat"><span class="muted">Account type</span><strong>Demo</strong></div>
+</div>
+<div class="panel" style="margin-top:16px"><h2>Place a demo trade</h2><div class="row">
+<div><label>Asset</label><select id="asset"><option>BTC</option><option>ETH</option><option>SOL</option><option>EUR</option><option>GBP</option></select></div>
+<div><label>Side</label><select id="side"><option>Buy</option><option>Sell</option></select></div>
+<div><label>Quantity</label><input id="quantity" type="number" min="0.000001" step="any" value="0.01"></div>
+</div><p class="muted small" id="tradePrice">Price loading…</p><button id="placeTrade">Place demo trade</button><p id="trademsg" class="small"></p></div>
+<div class="panel"><h2>Demo transaction history</h2><div class="tablewrap"><table><thead><tr><th>Date</th><th>Asset</th><th>Side</th><th>Quantity</th><th>Price</th><th>Value</th></tr></thead><tbody id="history"></tbody></table></div></div>
+</section>
+<section id="funds" class="tabview hidden">
+<div class="panel"><h2>Demo deposits &amp; withdrawals</h2><p class="muted">Request simulated demo funds only. No real payments or withdrawals are processed.</p>
+<div class="grid"><div class="stat"><span class="muted">Database demo balance</span><strong id="dbDemoBalance">—</strong></div><div class="stat"><span class="muted">Request status</span><strong>Admin review</strong></div></div>
+<div class="row" style="margin-top:14px"><div><label for="cashRequestType">Request type</label><select id="cashRequestType"><option value="deposit">Demo deposit</option><option value="withdrawal">Demo withdrawal</option></select></div><div><label for="cashRequestAmount">Amount (USD)</label><input id="cashRequestAmount" type="number" min="1" max="1000000" step="0.01" placeholder="100.00"></div></div>
+<button id="submitCashRequest">Submit demo request</button><p id="cashRequestMsg" class="small"></p></div>
+<div class="panel"><h2>My demo fund requests</h2><div class="tablewrap"><table><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead><tbody id="myCashRequests"></tbody></table></div></div>
+</section>
+<section id="markets" class="tabview hidden"><div class="panel"><div class="row"><h2>Market watch</h2><button id="refresh" class="secondary">Refresh prices</button></div><p class="small">Indicative reference prices only; not executable broker quotes.</p><div class="tablewrap"><table><thead><tr><th>Asset</th><th>Indicative price (USD)</th><th>Source</th></tr></thead><tbody id="marketRows"></tbody></table></div><p id="marketmsg" class="small"></p></div></section>
+<section id="admin" class="tabview hidden"><div class="panel"><h2>Administrator dashboard</h2><p class="muted">Admin access is checked against your Supabase profile. User records and demo account rows are read from Supabase.</p><div class="grid"><div class="stat"><span class="muted">Registered profiles</span><strong id="userCount">—</strong></div><div class="stat"><span class="muted">Demo accounts</span><strong id="accountCount">—</strong></div></div><p id="adminmsg" class="small"></p></div>
+<div class="panel"><h2>Registered users</h2><label for="userSearch">Search by user ID or display name</label><input id="userSearch" type="search" placeholder="Type a name or user ID"><p id="userSearchCount" class="small"></p><div class="tablewrap"><table><thead><tr><th>User ID</th><th>Display name</th><th>Joined</th><th>Admin</th><th>Status</th><th>Actions</th></tr></thead><tbody id="usersRows"></tbody></table></div></div>
+<div class="panel"><h2>Demo deposit &amp; withdrawal requests</h2><p class="small">Approve or reject simulated-fund requests. Approval changes the database demo balance only.</p><div class="tablewrap"><table><thead><tr><th>Date</th><th>User ID</th><th>Type</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead><tbody id="cashRequestsRows"></tbody></table></div><p id="cashAdminMsg" class="small"></p></div>
+<div id="userDetails" class="notice hidden"></div><div class="panel"><h2>Demo accounts</h2><div class="tablewrap"><table><thead><tr><th>User ID</th><th>Currency</th><th>Database demo balance</th><th>Created</th></tr></thead><tbody id="accountsRows"></tbody></table></div><p class="small">Note: the existing demo trading orders and $10,000 simulated trading wallet are stored in each browser, not centrally in Supabase. They cannot be monitored here across users yet.</p></div>
+</section>
+</section>
+</main>
+<script>
+const SUPABASE_URL = 'https://hvydlgolofadckwfhjbj.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_MM-vf9gi97cxM3MBaHxHKA_EeDPBVTz';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let currentUser=null, prices={BTC:0,ETH:0,SOL:0,EUR:0,GBP:0};
+const $=id=>document.getElementById(id);
+const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
+const localKey=()=>`cmc-demo-${currentUser.id}`;
+function trades(){try{return JSON.parse(localStorage.getItem(localKey())||'[]')}catch{return []}}
+function saveTrades(t){localStorage.setItem(localKey(),JSON.stringify(t))}
+function wallet(){return Number(localStorage.getItem(localKey()+'-cash')||10000)}
+function setWallet(n){localStorage.setItem(localKey()+'-cash',String(n))}
+function msg(id,t,cls=''){ $(id).textContent=t; $(id).className='small '+cls; }
+async function sessionStart(user){
+ currentUser=user; $('auth').classList.add('hidden'); $('app').classList.remove('hidden'); $('logout').classList.remove('hidden'); $('who').textContent=user.email||'Signed in';
+ const {data:profile,error}=await sb.from('profiles').select('id,display_name,is_admin,is_suspended').eq('id',user.id).maybeSingle();
+ if(error) console.warn(error);
+ if(profile?.is_suspended){
+   await sb.auth.signOut(); currentUser=null;
+   $('app').classList.add('hidden'); $('auth').classList.remove('hidden'); $('logout').classList.add('hidden');
+   msg('authmsg','This account is suspended. Please contact the administrator.','error');
+   return;
+ }
+ if(profile?.is_admin){$('adminTab').classList.remove('hidden');}
+ await loadPrices(); renderTrading(); await loadMyCashRequests();
+}
+async function loadPrices(){
+ msg('marketmsg','Loading prices…');
+ try{
+  const [crypto,fx]=await Promise.all([
+   fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd').then(r=>r.json()),
+   fetch('https://api.frankfurter.app/latest?from=USD&to=EUR,GBP').then(r=>r.json())
+  ]);
+  prices.BTC=crypto.bitcoin?.usd||0; prices.ETH=crypto.ethereum?.usd||0; prices.SOL=crypto.solana?.usd||0;
+  prices.EUR=fx.rates?.EUR?1/fx.rates.EUR:0; prices.GBP=fx.rates?.GBP?1/fx.rates.GBP:0;
+  $('marketRows').innerHTML=Object.entries(prices).map(([a,p])=>`<tr><td>${a}</td><td>${p?money(p):'Unavailable'}</td><td>${['EUR','GBP'].includes(a)?'Frankfurter reference':'CoinGecko indicative'}</td></tr>`).join('');
+  msg('marketmsg','Prices updated.');
+ }catch(e){msg('marketmsg','Could not refresh prices. Try again later.','error')}
+ $('tradePrice').textContent=`Indicative price: ${prices[$('asset').value]?money(prices[$('asset').value]):'Unavailable'}`;
+}
+function renderTrading(){
+ $('cash').textContent=money(wallet());const t=trades();$('positionCount').textContent=t.length;
+ $('history').innerHTML=t.slice().reverse().map(x=>`<tr><td>${new Date(x.time).toLocaleString()}</td><td>${x.asset}</td><td>${x.side}</td><td>${x.qty}</td><td>${money(x.price)}</td><td>${money(x.qty*x.price)}</td></tr>`).join('')||'<tr><td colspan="6">No demo trades yet.</td></tr>';
+ $('tradePrice').textContent=`Indicative price: ${prices[$('asset').value]?money(prices[$('asset').value]):'Unavailable'}`;
+}
+let cachedAdminUsers=[];
+function renderAdminUsers(){
+ const q=($('userSearch')?.value||'').trim().toLowerCase();
+ const filtered=cachedAdminUsers.filter(x=>(x.id||'').toLowerCase().includes(q)||(x.display_name||'').toLowerCase().includes(q));
+ $('usersRows').innerHTML=filtered.map((x,i)=>`<tr><td>${x.id}</td><td>${escapeHtml(x.display_name||'—')}</td><td>${x.created_at?new Date(x.created_at).toLocaleDateString():'—'}</td><td>${x.is_admin?'Yes':'No'}</td><td>${x.is_suspended?'Suspended':'Active'}</td><td><button class="secondary" onclick="viewUser(${i})">View</button> ${x.is_admin?'':`<button class="${x.is_suspended?'secondary':'danger'}" onclick="toggleSuspend('${x.id}',${!x.is_suspended})">${x.is_suspended?'Reactivate':'Suspend'}</button>`}</td></tr>`).join('')||'<tr><td colspan="6">No matching users found.</td></tr>';
+ $('userSearchCount').textContent=`Showing ${filtered.length} of ${cachedAdminUsers.length} users`;
+}
+
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function viewUser(index){
+ const q=($('userSearch')?.value||'').trim().toLowerCase();
+ const filtered=cachedAdminUsers.filter(x=>(x.id||'').toLowerCase().includes(q)||(x.display_name||'').toLowerCase().includes(q));
+ const u=filtered[index]; if(!u)return;
+ const box=$('userDetails');box.classList.remove('hidden');
+ box.innerHTML=`<strong>User details</strong><br>Display name: ${escapeHtml(u.display_name||'—')}<br>User ID: ${escapeHtml(u.id)}<br>Joined: ${u.created_at?new Date(u.created_at).toLocaleString():'—'}<br>Admin: ${u.is_admin?'Yes':'No'}<br>Status: ${u.is_suspended?'Suspended':'Active'}`;
+}
+async function toggleSuspend(userId,suspend){
+ const target=cachedAdminUsers.find(x=>x.id===userId);
+ if(!target || target.is_admin){msg('adminmsg','Administrator accounts cannot be suspended here.','error');return;}
+ const action=suspend?'suspend':'reactivate';
+ if(!confirm(`Are you sure you want to ${action} this user?`))return;
+ const {error}=await sb.from('profiles').update({is_suspended:suspend}).eq('id',userId);
+ if(error){msg('adminmsg','Could not update account status: '+error.message,'error');return;}
+ msg('adminmsg',`User ${suspend?'suspended':'reactivated'} successfully.`,'success');
+ await loadAdmin();
+}
+async function loadAdmin(){
+ msg('adminmsg','Loading admin data…');
+ const [p,a]=await Promise.all([
+  sb.from('profiles').select('id,display_name,created_at,is_admin,is_suspended').order('created_at',{ascending:false}),
+  sb.from('demo_accounts').select('user_id,currency,demo_balance,created_at').order('created_at',{ascending:false})
+ ]);
+ if(p.error||a.error){msg('adminmsg','Could not load admin data: '+(p.error?.message||a.error?.message),'error');return}
+ $('userCount').textContent=p.data.length;$('accountCount').textContent=a.data.length;
+ cachedAdminUsers=p.data||[];renderAdminUsers();
+ $('accountsRows').innerHTML=a.data.map(x=>`<tr><td>${x.user_id}</td><td>${x.currency||'USD'}</td><td>${money(x.demo_balance)}</td><td>${x.created_at?new Date(x.created_at).toLocaleDateString():'—'}</td></tr>`).join('')||'<tr><td colspan="4">No demo accounts found.</td></tr>';
+ msg('adminmsg','Admin data loaded.','success');
+}
+async function loadMyCashRequests(){
+ if(!currentUser)return;
+ const {data,error}=await sb.from('demo_cash_requests').select('id,request_type,amount,status,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false});
+ if(error){msg('cashRequestMsg','Could not load requests: '+error.message,'error');return;}
+ $('myCashRequests').innerHTML=(data||[]).map(r=>`<tr><td>${new Date(r.created_at).toLocaleString()}</td><td>${escapeHtml(r.request_type)}</td><td>${money(r.amount)}</td><td>${escapeHtml(r.status)}</td></tr>`).join('')||'<tr><td colspan="4">No requests yet.</td></tr>';
+ const {data:acct,error:acctError}=await sb.from('demo_accounts').select('demo_balance').eq('user_id',currentUser.id).maybeSingle();
+ $('dbDemoBalance').textContent=acctError?'Unavailable':money(acct?.demo_balance||0);
+}
+async function submitCashRequest(){
+ const type=$('cashRequestType').value,amount=Number($('cashRequestAmount').value);
+ if(!Number.isFinite(amount)||amount<=0||amount>1000000){msg('cashRequestMsg','Enter an amount greater than 0 and no more than $1,000,000.','error');return;}
+ $('submitCashRequest').disabled=true;msg('cashRequestMsg','Submitting demo request…');
+ const {error}=await sb.rpc('create_demo_cash_request',{p_type:type,p_amount:amount});
+ $('submitCashRequest').disabled=false;
+ if(error){msg('cashRequestMsg','Could not submit request: '+error.message,'error');return;}
+ $('cashRequestAmount').value='';msg('cashRequestMsg','Demo request submitted for admin review.','success');await loadMyCashRequests();
+}
+async function loadCashRequests(){
+ const {data,error}=await sb.from('demo_cash_requests').select('id,user_id,request_type,amount,status,created_at').order('created_at',{ascending:false});
+ if(error){msg('cashAdminMsg','Could not load requests: '+error.message,'error');return;}
+ $('cashRequestsRows').innerHTML=(data||[]).map(r=>`<tr><td>${new Date(r.created_at).toLocaleString()}</td><td>${escapeHtml(r.user_id)}</td><td>${escapeHtml(r.request_type)}</td><td>${money(r.amount)}</td><td>${escapeHtml(r.status)}</td><td>${r.status==='pending'?`<button onclick="processCashRequest('${r.id}',true)">Approve</button> <button class="danger" onclick="processCashRequest('${r.id}',false)">Reject</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="6">No demo fund requests yet.</td></tr>';
+}
+async function processCashRequest(id,approve){
+ const action=approve?'approve':'reject';if(!confirm(`Are you sure you want to ${action} this demo request?`))return;
+ const {error}=await sb.rpc('admin_process_demo_cash_request',{p_request_id:id,p_approve:approve});
+ if(error){msg('cashAdminMsg','Could not process request: '+error.message,'error');return;}
+ msg('cashAdminMsg',`Demo request ${approve?'approved':'rejected'}.`,'success');await loadCashRequests();
+}
+$('submitCashRequest').onclick=submitCashRequest;
+$('signin').onclick=async()=>{msg('authmsg','Signing in…');const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)msg('authmsg',error.message,'error');else await sessionStart(data.user)};
+$('signup').onclick=async()=>{msg('authmsg','Creating account…');const {data,error}=await sb.auth.signUp({email:$('email').value.trim(),password:$('password').value});if(error)msg('authmsg',error.message,'error');else msg('authmsg','Account created. Check your email if confirmation is enabled.','success')};
+$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabview').forEach(x=>x.classList.add('hidden'));$(b.dataset.tab).classList.remove('hidden');if(b.dataset.tab==='admin'){loadAdmin();loadCashRequests()}if(b.dataset.tab==='funds')loadMyCashRequests()});
+$('userSearch').addEventListener('input',renderAdminUsers);
+$('asset').onchange=renderTrading;$('refresh').onclick=loadPrices;
+$('placeTrade').onclick=()=>{
+ const asset=$('asset').value,side=$('side').value,qty=Number($('quantity').value),price=prices[asset],value=qty*price;
+ if(!price||!Number.isFinite(qty)||qty<=0){msg('trademsg','Enter a valid quantity and wait for a market price.','error');return}
+ let cash=wallet();
+ if(side==='Buy'&&value>cash){msg('trademsg','Insufficient demo cash balance.','error');return}
+ if(side==='Buy')cash-=value;else cash+=value;
+ setWallet(cash);const t=trades();t.push({asset,side,qty,price,time:new Date().toISOString()});saveTrades(t);renderTrading();msg('trademsg','Demo order recorded successfully.','success');
+};
+(async()=>{const {data:{session}}=await sb.auth.getSession();if(session?.user)await sessionStart(session.user);})();
+</script>
+</body></html>
