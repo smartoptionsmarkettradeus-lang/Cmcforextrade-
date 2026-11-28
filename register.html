@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create Demo Account | CMCFOREXTRADE</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { color-scheme: dark; --bg:#07111f; --panel:#101f32; --line:#263b52; --teal:#20c6b2; --muted:#9fb0c3; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; padding:28px 16px; display:grid; place-items:center; background:radial-gradient(circle at 15% 10%,#15324a 0,transparent 35%),linear-gradient(145deg,#06101c,#0b1c2d); color:#f5f8fc; font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    .wrap { width:min(100%,540px); }
+    .brand { text-align:center; margin-bottom:20px; }
+    .mark { display:inline-grid; place-items:center; width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,#20c6b2,#168d9b);font-weight:900;font-size:21px;color:#06131e;box-shadow:0 8px 28px #20c6b233; }
+    h1 { margin:10px 0 2px; font-size:25px; letter-spacing:.5px; }
+    .tag { color:var(--muted); margin:0; font-size:13px; }
+    .card { background:linear-gradient(160deg,#12243a,#0d1a2a); border:1px solid var(--line); border-radius:22px; padding:26px; box-shadow:0 22px 70px #0007; }
+    .card h2 { margin:0 0 4px; font-size:21px; }
+    .sub { margin:0 0 20px; color:var(--muted); font-size:13px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:13px; }
+    .field { display:flex; flex-direction:column; gap:6px; min-width:0; }
+    .wide { grid-column:1/-1; }
+    label { color:#dce7f2; font-size:12px; font-weight:650; }
+    input,select { width:100%; min-height:46px; border:1px solid #314960; border-radius:10px; background:#091726; color:#f5f8fc; padding:11px 12px; font:inherit; outline:none; }
+    input:focus,select:focus { border-color:var(--teal); box-shadow:0 0 0 3px #20c6b21c; }
+    input::placeholder { color:#71869b; }
+    .hint { color:var(--muted); font-size:11px; }
+    button { width:100%; margin-top:19px; min-height:49px; border:0; border-radius:11px; background:linear-gradient(90deg,#20c6b2,#18a5aa); color:#04151c; font-weight:850; letter-spacing:.4px; font-size:14px; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:wait; }
+    .message { display:none; margin-top:14px; padding:11px 12px; border-radius:10px; font-size:13px; overflow-wrap:anywhere; }
+    .message.show { display:block; }
+    .message.error { background:#5b1d2a; color:#ffe3e8; border:1px solid #9d3c50; }
+    .message.success { background:#103d38; color:#d7fff7; border:1px solid #1c786c; }
+    .signin { text-align:center; color:var(--muted); font-size:13px; margin:17px 0 0; }
+    a { color:#49dfcf; text-decoration:none; font-weight:700; }
+    .notice { margin:16px 4px 0; color:#8296aa; font-size:11px; text-align:center; }
+    @media(max-width:480px) { .card{padding:20px 16px}.grid{grid-template-columns:1fr}.wide{grid-column:auto} }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="brand">
+      <div class="mark">C</div>
+      <h1>CMCFOREXTRADE</h1>
+      <p class="tag">Create your demo trading account</p>
+    </header>
+    <section class="card">
+      <h2>Register</h2>
+      <p class="sub">Enter your details to create a client account.</p>
+      <form id="registerForm">
+        <div class="grid">
+          <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" autocomplete="username" required minlength="3" maxlength="30" placeholder="Choose a username">
+          </div>
+          <div class="field">
+            <label for="fullname">Full name</label>
+            <input id="fullname" name="fullname" autocomplete="name" required maxlength="80" placeholder="Your full name">
+          </div>
+          <div class="field wide">
+            <label for="email">Email address</label>
+            <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+          </div>
+          <div class="field">
+            <label for="phone">Phone number</label>
+            <input id="phone" name="phone" type="tel" autocomplete="tel" required placeholder="+234...">
+          </div>
+          <div class="field">
+            <label for="country">Country</label>
+            <input id="country" name="country" autocomplete="country-name" required placeholder="Your country">
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters">
+          </div>
+          <div class="field">
+            <label for="confirm">Confirm password</label>
+            <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8" placeholder="Enter password again">
+          </div>
+        </div>
+        <p class="hint">Use an email address you can access. If email confirmation is enabled in Supabase, check your inbox after registration.</p>
+        <button id="submitBtn" type="submit">CREATE DEMO ACCOUNT</button>
+        <div id="message" class="message" role="status" aria-live="polite"></div>
+      </form>
+      <p class="signin">Already registered? <a href="./index.html">Sign in to your account</a></p>
+    </section>
+    <p class="notice">Demo account only. This page does not accept deposits or process real-money trades.</p>
+  </main>
+  <script>
+    // This uses the existing CMCFOREXTRADE Supabase project and normal email/password sign-up.
+    // The Supabase publishable/anon key is intended for browser use; protect data with RLS policies.
+    const SUPABASE_URL = "https://hvydlgolofadckwfhjbj.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_MM-vf9gi97cxM3MBaHxHKA_EeDPBVTz";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const form = document.getElementById("registerForm");
+    const button = document.getElementById("submitBtn");
+    const message = document.getElementById("message");
+
+    function showMessage(text, type) {
+      message.textContent = text;
+      message.className = "message show " + type;
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const username = document.getElementById("username").value.trim();
+      const fullName = document.getElementById("fullname").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const country = document.getElementById("country").value.trim();
+      const password = document.getElementById("password").value;
+      const confirm = document.getElementById("confirm").value;
+
+      if (password !== confirm) {
+        showMessage("The passwords do not match. Please check them.", "error");
+        return;
+      }
+      if (password.length < 8) {
+        showMessage("Your password must contain at least 8 characters.", "error");
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = "CREATING ACCOUNT…";
+      message.className = "message";
+
+      try {
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { username, full_name: fullName, phone, country },
+            emailRedirectTo: window.location.origin + "/"
+          }
+        });
+
+        if (error) throw error;
+
+        if (data.session) {
+          showMessage("Your account was created. You can now continue to the dashboard.", "success");
+          setTimeout(() => { window.location.href = "./"; }, 1600);
+        } else {
+          showMessage("Registration submitted. Check your email for a confirmation link, then sign in on the main website.", "success");
+        }
+        form.reset();
+      } catch (error) {
+        showMessage(error.message || "Registration could not be completed. Please try again.", "error");
+      } finally {
+        button.disabled = false;
+        button.textContent = "CREATE DEMO ACCOUNT";
+      }
+    });
+  </script>
+</body>
+</html>
