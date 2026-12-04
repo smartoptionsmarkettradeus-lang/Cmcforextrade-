@@ -164,7 +164,7 @@ async function processCashRequest(id,approve){
 }
 $('submitCashRequest').onclick=submitCashRequest;
 $('signin').onclick=async()=>{msg('authmsg','Signing in…');const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)msg('authmsg',error.message,'error');else await sessionStart(data.user)};
-$('signup').onclick=async()=>{msg('authmsg','Creating account…');const {data,error}=await sb.auth.signUp({email:$('email').value.trim(),password:$('password').value});if(error)msg('authmsg',error.message,'error');else msg('authmsg','Account created. Check your email if confirmation is enabled.','success')};
+$('signup').onclick=()=>{window.location.href='./register.html'};
 $('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabview').forEach(x=>x.classList.add('hidden'));$(b.dataset.tab).classList.remove('hidden');if(b.dataset.tab==='admin'){loadAdmin();loadCashRequests()}if(b.dataset.tab==='funds')loadMyCashRequests()});
 $('userSearch').addEventListener('input',renderAdminUsers);
