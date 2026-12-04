@@ -134,7 +134,6 @@ async function renderTrading(){
    <td>${money(x.notional)}</td>
   </tr>
  `).join('')||'<tr><td colspan="6">No demo trades yet.</td></tr>';
-
  $('tradePrice').textContent=
   `Indicative price: ${prices[$('asset').value]?money(prices[$('asset').value]):'Unavailable'}`;
 }
@@ -167,7 +166,7 @@ $('history').innerHTML=t.map(x=>`
 $('tradePrice').textContent=
  `Indicative price: ${prices[$('asset').value]?money(prices[$('asset').value]):'Unavailable'}`;
  }
-}
+
 let cachedAdminUsers=[];
 function renderAdminUsers(){
  const q=($('userSearch')?.value||'').trim().toLowerCase();
