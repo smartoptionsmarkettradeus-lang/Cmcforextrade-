@@ -287,9 +287,8 @@ async function renderTrading(){
  $('tradePrice').textContent=
   `Indicative price: ${prices[$('asset').value]?money(prices[$('asset').value]):'Unavailable'}`;
 }
+
  
- const asset=$('asset').value,side=$('side').value,qty=Number($('quantity').value),price=prices[asset],value=qty*price;
- if(!price||!Number.isFinite(qty)||qty<=0){msg('trademsg','Enter a valid quantity and wait for a market price.','error');return}
  $('placeTrade').onclick=async()=>{
  const asset=$('asset').value;
  const side=$('side').value;
