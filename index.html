@@ -139,9 +139,34 @@ async function renderTrading(){
   `Indicative price: ${prices[$('asset').value]?money(prices[$('asset').value]):'Unavailable'}`;
 }
  
- $('cash').textContent=money(wallet());const t=trades();$('positionCount').textContent=t.length;
- $('history').innerHTML=t.slice().reverse().map(x=>`<tr><td>${new Date(x.time).toLocaleString()}</td><td>${x.asset}</td><td>${x.side}</td><td>${x.qty}</td><td>${money(x.price)}</td><td>${money(x.qty*x.price)}</td></tr>`).join('')||'<tr><td colspan="6">No demo trades yet.</td></tr>';
- $('tradePrice').textContent=`Indicative price: ${prices[$('asset').value]?money(prices[$('asset').value]):'Unavailable'}`;
+const {data:history,error:historyError}=await sb
+ .from('demo_trades')
+ .select('id,asset,side,quantity,execution_price,notional,created_at')
+ .eq('user_id',currentUser.id)
+ .order('created_at',{ascending:false});
+
+if(historyError){
+ msg('trademsg','Could not load trade history: '+historyError.message,'error');
+ return;
+}
+
+const t=history||[];
+$('positionCount').textContent=t.length;
+
+$('history').innerHTML=t.map(x=>`
+ <tr>
+  <td>${new Date(x.created_at).toLocaleString()}</td>
+  <td>${escapeHtml(x.asset)}</td>
+  <td>${escapeHtml(x.side)}</td>
+  <td>${x.quantity}</td>
+  <td>${money(x.execution_price)}</td>
+  <td>${money(x.notional)}</td>
+ </tr>
+`).join('')||'<tr><td colspan="6">No demo trades yet.</td></tr>';
+
+$('tradePrice').textContent=
+ `Indicative price: ${prices[$('asset').value]?money(prices[$('asset').value]):'Unavailable'}`;
+ }
 }
 let cachedAdminUsers=[];
 function renderAdminUsers(){
@@ -266,10 +291,36 @@ async function renderTrading(){
  
  const asset=$('asset').value,side=$('side').value,qty=Number($('quantity').value),price=prices[asset],value=qty*price;
  if(!price||!Number.isFinite(qty)||qty<=0){msg('trademsg','Enter a valid quantity and wait for a market price.','error');return}
- let cash=wallet();
- if(side==='Buy'&&value>cash){msg('trademsg','Insufficient demo cash balance.','error');return}
- if(side==='Buy')cash-=value;else cash+=value;
- setWallet(cash);const t=trades();t.push({asset,side,qty,price,time:new Date().toISOString()});saveTrades(t);renderTrading();msg('trademsg','Demo order recorded successfully.','success');
+ $('placeTrade').onclick=async()=>{
+ const asset=$('asset').value;
+ const side=$('side').value;
+ const qty=Number($('quantity').value);
+ const price=prices[asset];
+
+ if(!price||!Number.isFinite(qty)||qty<=0){
+  msg('trademsg','Enter a valid quantity and wait for a market price.','error');
+  return;
+ }
+
+ $('placeTrade').disabled=true;
+ msg('trademsg','Processing demo trade…');
+
+ const {data,error}=await sb.rpc('place_demo_trade',{
+  p_asset:asset,
+  p_side:side,
+  p_quantity:qty,
+  p_price:price
+ });
+
+ $('placeTrade').disabled=false;
+
+ if(error){
+  msg('trademsg','Trade failed: '+error.message,'error');
+  return;
+ }
+
+ await renderTrading();
+ msg('trademsg','Demo trade recorded successfully.','success');
 };
 (async()=>{const {data:{session}}=await sb.auth.getSession();if(session?.user)await sessionStart(session.user);})();
 </script>
